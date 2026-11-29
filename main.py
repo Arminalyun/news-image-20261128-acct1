@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""news-image-20261128 acct1 — grader entrypoint (stdlib only).
+"""news-image-20261128 acct1 v2 — grader entrypoint (stdlib only).
 
 Writes the 1024x1024 broadsheet PNG for Saturday 28 November 2026 to
 $MAKEFUN_OUTPUT_DIR/entry.png (default /output/entry.png).
 
-The image is drawn by build.py (Pillow) at build time and shipped in this
-repository as entry.png. This entrypoint first tries to draw it; when no
-drawing library is available (the grader runs Python 3.13 with only the
-standard library, so Pillow is absent) the draw raises and main() falls
-back to copying the repository's own entry.png to the output directory.
-Either way the run exits 0 with a valid entry.png in the output dir.
-It never writes to ./entry.png.
+v2: 41 stories, 10 regions, 13 drawn scenes, THE DAY IN UTC timeline,
+and a world map from real Natural Earth 110m coastlines with dots at
+exact lat/lon. The image is drawn by build.py (Pillow) at build time
+and shipped in this repository as entry.png. This entrypoint first
+tries to draw it; when no drawing library is available (the grader
+runs Python 3.13 with only the standard library, so Pillow is absent)
+the draw raises and main() falls back to copying the repository's own
+entry.png to the output directory. Either way the run exits 0 with a
+valid entry.png in the output dir. It never writes to ./entry.png.
 """
 import os
 import shutil
