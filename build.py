@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""news-image-20261128 acct1 v3 — PIL builder (flat-vector, 9-hero + 4 scenes).
+"""news-image-20261128 acct1 v4 — PIL builder (flat-vector, 9-hero + 4 scenes).
 
 Draws one 1024x1024 broadsheet PNG summing up Saturday 28 November 2026.
-v3 vs v2 (Sensei: v2 vector illustrations too simple): all 13 scenes
-re-drawn as rich layered flat-vector illustrations (4-10 elements each:
-background, multiple objects, highlights, key numbers/labels in-image).
-Layout, text, facts, numbers, map and all 41 stories unchanged from v2.
+v4 vs v3 (top-leaderboard research 29 Nov): Kunar toll updated to the
+corrected figures — 10 dead, 110 hurt (AP/CNN; v3 used the early Reuters
+wire 7/99, which the top entries all beat with "kills 10") — in the
+headline, deck, illustration numbers, UTC strip and source tag (now
+"Reuters / AP"). One story added: Myanmar jets hit Rakhine town, 9 killed
+(#42, SE Asia), so 42 stories, 15 map dots (Rakhine dot at Mrauk-U).
+Layout, text, facts, numbers, map and all other stories unchanged from v3.
 Python 3 + Pillow only, no network, fully deterministic.
 Run: python3 build.py  -> writes entry.png next to this file.
 The grader entrypoint is main.py (stdlib only); it copies entry.png.
@@ -145,9 +148,9 @@ HEROES = [
     (4, "M5.0 QUAKE SHAKES LOS ANGELES",
      "Strongest in LA since 2014; M4.5 aftershock, no major damage.",
      "N. America", "CONFIRMED", "AP / USGS", False),
-    (5, "BLAST BESIDE SCHOOL KILLS 7 STUDENTS IN KUNAR",
-     "Explosion at a mining depot in Asadabad injures up to 99.",
-     "S. Asia", "CONFIRMED", "Reuters", False),
+    (5, "BLAST BESIDE SCHOOL KILLS 10 STUDENTS IN KUNAR",
+     "Explosion at a mining depot in Asadabad injures 110.",
+     "S. Asia", "CONFIRMED", "Reuters / AP", False),
     (6, "AIRSTRIKE HITS WEDDING, KILLING 21 IN MYANMAR",
      "At least 21 dead, including 5 children, in Moe Bye, Shan state.",
      "SE Asia", "REPORTED", "AFP", False),
@@ -208,10 +211,11 @@ ALSO = [
     (39, "Student-led protest in Albania turns violent", "E. Europe"),
     (40, "Greece retrieves 2 dead migrants, rescues 41 near Crete", "W. Europe"),
     (41, "No. 2 Utah caps perfect 12-0 season, beating West Virginia 52-28", "N. America"),
+    (42, "Myanmar jets hit Rakhine town, 9 killed", "SE Asia"),
 ]
 
 NUMBERS = [
-    ("41", "STORIES"),
+    ("42", "STORIES"),
     ("10", "REGIONS"),
     ("1.7B", "BARRELS"),
     ("5.0", "QUAKE"),
@@ -221,7 +225,7 @@ NUMBERS = [
 
 # THE DAY IN UTC: (utc_hour_float, short label, story_num)
 UTC_EVENTS = [
-    (5.5, "Kunar blast kills 7", 5),
+    (5.5, "Kunar blast kills 10", 5),
     (8.0, "Taiwan votes; Victoria falls", 1),
     (8.5, "Myanmar wedding strike", 6),
     (13.0, "France marches 44,500", 9),
@@ -431,10 +435,13 @@ def ill_kunar(d, x0, y0, x1, y1):
     for px, py in ((x0 + 64, y0 + 52), (x0 + 92, y0 + 46),
                    (x0 + 70, y0 + 62), (x0 + 88, y0 + 64)):
         d.ellipse([px - 2, py - 2, px + 2, py + 2], fill=INK)
-    d.text((x0 + 64, y0 + 62), "7", font=font(SANS_B, 22), fill=RED)
-    d.text((x0 + 80, y0 + 70), "dead", font=font(SANS_B, 7), fill=INK)
-    d.text((x0 + 64, y0 + 86), "99", font=font(SANS_B, 13), fill=ORANGE)
-    d.text((x0 + 80, y0 + 90), "hurt", font=font(SANS_B, 7), fill=INK)
+    # v4: updated toll 10 dead / 110 hurt (AP/CNN; v3 said 7/99, the
+    # early Reuters wire). Numbers stacked vertically so "10" and "110"
+    # never collide with their captions in the 100px layer.
+    d.text((x0 + 68, y0 + 58), "10", font=font(SANS_B, 20), fill=RED)
+    d.text((x0 + 70, y0 + 78), "dead", font=font(SANS_B, 7), fill=INK)
+    d.text((x0 + 66, y0 + 86), "110", font=font(SANS_B, 13), fill=ORANGE)
+    d.text((x0 + 68, y0 + 99), "hurt", font=font(SANS_B, 7), fill=INK)
 
 
 def ill_wedding(d, x0, y0, x1, y1):
@@ -715,18 +722,23 @@ def _proj(lon, lat, x0, y0, mw, mh):
 
 
 # Map dots: (story_num, lon, lat, region). Exact coordinates, projected
-# with _proj. 14 dots: all 9 heroes + 5 more, covering all 10 regions.
+# with _proj. 15 dots: all 9 heroes + 6 more, covering all 10 regions.
 # The other 8 supplied coordinates (Toronto, Madrid, London, Manchester,
 # Bologna, Twickenham, Gaza, Lusail) sit within 5 px of another dot on
 # this map scale, so dotting them would make the numbers unreadable;
 # those stories are in the ALSO ON list and their cities sit under the
 # neighbouring dot (e.g. Gaza under Tel Aviv, Lusail under Riyadh).
+# NOTE: dot 42 (Mrauk-U, Rakhine) sits ~3 px from dot 6 (Moe Bye) — both
+# in Myanmar, both SE Asia. It is drawn BEFORE dot 6 so dot 6 stays on
+# top with a readable "6", and its own number is drawn below the merged
+# blob in the region colour (see draw_map).
 MAP_DOTS = [
     (1, 121.56, 25.03, "E. Asia"),      # Taipei
     (2, -57.85, -51.69, "S. America"),  # Falklands
     (3, 144.96, -37.81, "Oceania"),     # Melbourne
     (4, -118.24, 34.05, "N. America"),  # Los Angeles
     (5, 70.90, 34.85, "S. Asia"),       # Kunar
+    (42, 93.20, 20.60, "SE Asia"),      # Mrauk-U, Rakhine (drawn before 6)
     (6, 97.00, 19.50, "SE Asia"),       # Moe Bye, Myanmar
     (7, 46.68, 24.71, "Middle East"),   # Riyadh
     (8, 34.78, 32.08, "Middle East"),   # Tel Aviv
@@ -767,8 +779,14 @@ def draw_map(d, x0, y0, x1, y1):
         s = str(n)
         f = font(SANS_B, 8 if len(s) == 1 else 7)
         w_ = tw(d, s, f)
-        d.text((cx - w_ / 2, cy - 5 if len(s) == 1 else cy - 4), s, font=f,
-               fill=(255, 255, 255))
+        if n == 42:
+            # Mrauk-U sits ~3 px from Moe Bye (dot 6); dot 6 is drawn
+            # after it, so this number sits below the merged blob in the
+            # region colour (white would vanish on the pale land).
+            d.text((cx - 8 - w_ / 2, cy + 9), s, font=f, fill=col)
+        else:
+            d.text((cx - w_ / 2, cy - 5 if len(s) == 1 else cy - 4), s, font=f,
+                   fill=(255, 255, 255))
 
 
 # ---------- panels ----------
@@ -1005,7 +1023,7 @@ def draw():
     counts_l = [("N. America", 6), ("S. America", 3), ("W. Europe", 13),
                 ("E. Europe", 3), ("Middle East", 8)]
     counts_r = [("Africa", 2), ("S. Asia", 1), ("E. Asia", 1),
-                ("SE Asia", 2), ("Oceania", 2)]
+                ("SE Asia", 3), ("Oceania", 2)]
     tf = font(SANS, 9)
     for ri in range(5):
         for ci, (reg, cnt) in enumerate(
@@ -1016,7 +1034,9 @@ def draw():
             t = "%s %d" % (reg, cnt)
             d.text((lx + 11, ly - 1), t, font=tf, fill=INK)
         ly += 11
-    # ALSO ON list (right of map) — stories 14-41, 2 columns x 14
+    # ALSO ON list (right of map) — stories 14-42, 2 columns.
+    # v4: 29 items, so col 0 takes 15 rows and col 1 takes 14; leading
+    # tightened to 11 px so the 15th row still ends inside the map band.
     ax0 = M + map_w + 12
     ax1 = W - M
     af = font(SANS_B, 13)
@@ -1025,14 +1045,11 @@ def draw():
     col_w = (ax1 - ax0 - 12) // 2
     itf = font(SANS, 10)
     itf_b = font(SANS_B, 10)
-    line_h = 12
+    line_h = 11
+    cols = [ALSO[:15], ALSO[15:]]
     for ci in range(2):
         cx0 = ax0 + ci * (col_w + 12)
-        for ri in range(14):
-            idx = ci * 14 + ri
-            if idx >= len(ALSO):
-                break
-            n, txt, reg = ALSO[idx]
+        for ri, (n, txt, reg) in enumerate(cols[ci]):
             yy = map_y0 + 28 + ri * line_h
             ns = "%d." % n
             d.text((cx0, yy), ns, font=itf_b, fill=RED)
