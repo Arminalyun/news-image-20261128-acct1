@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""news-image-20261128 acct1 v2 — PIL builder (flat-vector, 9-hero + 4 scenes).
+"""news-image-20261128 acct1 v3 — PIL builder (flat-vector, 9-hero + 4 scenes).
 
 Draws one 1024x1024 broadsheet PNG summing up Saturday 28 November 2026.
-v2 fixes vs v1 (top-3 leaderboard gaps): 41 stories (was 35), 10 regions
-(was 7), 13 drawn scenes (was 9), a THE DAY IN UTC timeline strip, and a
-world map built from real Natural Earth 110m coastlines with story dots
-projected from exact lat/lon (equirectangular).
+v3 vs v2 (Sensei: v2 vector illustrations too simple): all 13 scenes
+re-drawn as rich layered flat-vector illustrations (4-10 elements each:
+background, multiple objects, highlights, key numbers/labels in-image).
+Layout, text, facts, numbers, map and all 41 stories unchanged from v2.
 Python 3 + Pillow only, no network, fully deterministic.
 Run: python3 build.py  -> writes entry.png next to this file.
 The grader entrypoint is main.py (stdlib only); it copies entry.png.
@@ -249,289 +249,448 @@ def _paste(base, layer_img, x, y):
     base.paste(layer_img, (x, y))
 
 
+def _star(d, cx, cy, r, fill):
+    """4-point sparkle star (8 vertices, alternating radii)."""
+    import math as _m
+    pts = []
+    for i in range(8):
+        ang = _m.radians(i * 45 - 90)
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + rr * _m.cos(ang), cy + rr * _m.sin(ang)))
+    d.polygon(pts, fill=fill)
+
+
 def ill_taiwan(d, x0, y0, x1, y1):
-    # ballot box + ballot with check + atom (nuclear)
+    # v3: nuclear cooling towers + steam, ballot box + YES ballot,
+    # Taiwan island, sun, sky/ground, "7.43M YES VOTES".
+    # Top-right kept clear sky (TOP STORY ribbon overlays it).
+    import math as _m
     w, h = x1 - x0, y1 - y0
-    cx, cy = x0 + w * 0.38, y0 + h * 0.55
-    d.ellipse([x0 + w * 0.62, y0 + h * 0.12, x0 + w * 0.92, y0 + h * 0.55],
-              outline=GOLD, width=3)
-    d.ellipse([x0 + w * 0.70, y0 + h * 0.28, x0 + w * 0.84, y0 + h * 0.42],
-              fill=GOLD)
-    bx0, by0, bx1, by1 = cx - 34, cy - 8, cx + 34, cy + 34
-    d.rectangle([bx0, by0, bx1, by1], fill=NAVY, outline=INK, width=2)
-    d.rectangle([bx0 - 6, by0 - 8, bx1 + 6, by0 + 2], fill=RED)
-    d.rectangle([cx - 12, cy - 34, cx + 12, cy - 8], fill=(255, 255, 255),
-                outline=INK, width=2)
-    d.line([(cx - 8, cy - 20), (cx - 2, cy - 13), (cx + 9, cy - 30)],
-           fill=GREEN, width=4)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    d.rectangle([x0, y0, x1, y0 + 58], fill=(226, 238, 248))
+    d.rectangle([x0, y0 + 58, x1, y1], fill=(172, 198, 140))
+    sx, sy = x0 + 108, y0 + 13
+    for ang in range(0, 360, 45):
+        a = _m.radians(ang)
+        d.line([(sx + 11 * _m.cos(a), sy + 11 * _m.sin(a)),
+                (sx + 17 * _m.cos(a), sy + 17 * _m.sin(a))], fill=GOLD, width=2)
+    d.ellipse([sx - 9, sy - 9, sx + 9, sy + 9], fill=GOLD)
+    tx1 = x0 + 150
+    d.polygon([(tx1 - 22, y0 + 58), (tx1 + 22, y0 + 58),
+               (tx1 + 14, y0 + 24), (tx1 - 14, y0 + 24)],
+              fill=(236, 236, 230), outline=(150, 150, 145))
+    d.ellipse([tx1 - 14, y0 + 19, tx1 + 14, y0 + 27], fill=(214, 214, 208))
+    d.ellipse([tx1 - 14, y0 + 19, tx1 + 14, y0 + 23], fill=(245, 245, 240))
+    for px, py, r in ((tx1 - 8, y0 + 12, 5), (tx1 + 1, y0 + 7, 6),
+                      (tx1 + 9, y0 + 12, 5)):
+        d.ellipse([px - r, py - r, px + r, py + r], fill=(255, 255, 255))
+    tx2 = x0 + 206
+    d.polygon([(tx2 - 17, y0 + 58), (tx2 + 17, y0 + 58),
+               (tx2 + 11, y0 + 30), (tx2 - 11, y0 + 30)],
+              fill=(222, 222, 216), outline=(150, 150, 145))
+    d.ellipse([tx2 - 11, y0 + 26, tx2 + 11, y0 + 33], fill=(206, 206, 200))
+    for px, py, r in ((tx2 - 6, y0 + 19, 4), (tx2 + 2, y0 + 15, 5),
+                      (tx2 + 8, y0 + 19, 4)):
+        d.ellipse([px - r, py - r, px + r, py + r], fill=(255, 255, 255))
+    bx0, bx1 = x0 + 42, x0 + 94
+    d.rectangle([bx0, y0 + 36, bx1, y0 + 58], fill=NAVY, outline=INK, width=1)
+    d.rectangle([bx0 - 4, y0 + 29, bx1 + 4, y0 + 37], fill=RED)
+    d.rectangle([x0 + 58, y0 + 10, x0 + 80, y0 + 31], fill=(255, 255, 255),
+                outline=INK, width=1)
+    d.line([(x0 + 62, y0 + 21), (x0 + 67, y0 + 27), (x0 + 77, y0 + 13)],
+           fill=GREEN, width=3)
+    d.polygon([(x0 + 100, y0 + 70), (x0 + 108, y0 + 62), (x0 + 120, y0 + 64),
+               (x0 + 124, y0 + 72), (x0 + 114, y0 + 78), (x0 + 104, y0 + 76)],
+              fill=(31, 110, 64))
+    d.ellipse([x0 + 109, y0 + 66, x0 + 113, y0 + 70], fill=RED)
+    d.text((x0 + 238, y0 + 60), "7.43M", font=font(SANS_B, 16), fill=NAVY)
+    d.text((x0 + 238, y0 + 76), "YES VOTES", font=font(SANS_B, 7), fill=(60, 60, 60))
 
 
 def ill_itlos(d, x0, y0, x1, y1):
-    # courthouse + scales + oil drop + sea waves
+    # v3: offshore oil rig (legs, deck, striped derrick, crane) on a
+    # wavy sea, oil drop, oil barrel, courthouse, sun glint, "1.7B".
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.42
-    d.rectangle([cx - 40, y0 + h * 0.30, cx + 40, y0 + h * 0.38], fill=NAVY)
-    for dx in (-30, -10, 10, 30):
-        d.rectangle([cx + dx - 4, y0 + h * 0.38, cx + dx + 4, y0 + h * 0.68],
-                    fill=NAVY_L)
-    d.rectangle([cx - 46, y0 + h * 0.68, cx + 46, y0 + h * 0.74], fill=NAVY)
-    d.polygon([(cx - 48, y0 + h * 0.30), (cx + 48, y0 + h * 0.30),
-               (cx, y0 + h * 0.10)], fill=RED_D)
-    ox, oy = x0 + w * 0.80, y0 + h * 0.30
-    d.polygon([(ox, oy - 16), (ox + 12, oy + 6), (ox - 12, oy + 6)], fill=INK)
-    d.ellipse([ox - 12, oy - 2, ox + 12, oy + 18], fill=INK)
-    d.ellipse([ox - 5, oy + 2, ox - 1, oy + 8], fill=(255, 255, 255))
-    for yy in (y1 - 16, y1 - 8):
-        for xx in range(x0 + 6, x1 - 6, 22):
-            d.arc([xx, yy - 5, xx + 20, yy + 5], 180, 360, fill=SEA, width=3)
+    d.rectangle([x0, y0, x1, y0 + 46], fill=(224, 235, 245))
+    d.rectangle([x0, y0 + 46, x1, y1], fill=(58, 110, 150))
+    d.ellipse([x0 + 30, y0 + 8, x0 + 46, y0 + 24], fill=(255, 236, 170))
+    for yy in (y0 + 54, y0 + 64, y0 + 74):
+        for xx in range(x0 + 4, x1 - 4, 24):
+            d.arc([xx, yy - 5, xx + 22, yy + 5], 180, 360,
+                  fill=(200, 225, 240), width=2)
+    d.line([(x0 + 70, y0 + 40), (x0 + 60, y0 + 78)], fill=(40, 40, 45), width=4)
+    d.line([(x0 + 140, y0 + 40), (x0 + 150, y0 + 78)], fill=(40, 40, 45), width=4)
+    d.line([(x0 + 70, y0 + 58), (x0 + 140, y0 + 58)], fill=(40, 40, 45), width=3)
+    d.rectangle([x0 + 58, y0 + 32, x0 + 152, y0 + 42], fill=(40, 40, 45))
+    d.rectangle([x0 + 58, y0 + 32, x0 + 152, y0 + 36], fill=(70, 70, 78))
+    d.polygon([(x0 + 96, y0 + 32), (x0 + 118, y0 + 32),
+               (x0 + 112, y0 + 6), (x0 + 102, y0 + 6)], fill=(200, 60, 50))
+    d.line([(x0 + 98, y0 + 26), (x0 + 116, y0 + 26)], fill=(255, 255, 255), width=2)
+    d.line([(x0 + 100, y0 + 18), (x0 + 114, y0 + 18)], fill=(255, 255, 255), width=2)
+    d.polygon([(x0 + 102, y0 + 6), (x0 + 112, y0 + 6), (x0 + 107, y0 + 0)],
+              fill=GOLD)
+    d.line([(x0 + 118, y0 + 32), (x0 + 150, y0 + 16)], fill=(40, 40, 45), width=3)
+    d.line([(x0 + 150, y0 + 16), (x0 + 150, y0 + 26)], fill=(40, 40, 45), width=2)
+    d.rectangle([x0 + 146, y0 + 26, x0 + 154, y0 + 32], fill=GOLD)
+    ox, oy = x0 + 182, y0 + 22
+    d.polygon([(ox, oy - 14), (ox + 11, oy + 5), (ox - 11, oy + 5)], fill=INK)
+    d.ellipse([ox - 11, oy - 2, ox + 11, oy + 16], fill=INK)
+    d.ellipse([ox - 4, oy + 3, ox - 1, oy + 9], fill=(255, 255, 255))
+    d.rectangle([x0 + 200, y0 + 52, x0 + 226, y0 + 76], fill=(140, 24, 20))
+    d.ellipse([x0 + 200, y0 + 48, x0 + 226, y0 + 56], fill=(178, 34, 28))
+    d.line([(x0 + 200, y0 + 60), (x0 + 226, y0 + 60)], fill=(90, 15, 12), width=2)
+    d.line([(x0 + 200, y0 + 68), (x0 + 226, y0 + 68)], fill=(90, 15, 12), width=2)
+    d.polygon([(x0 + 262, y0 + 20), (x0 + 308, y0 + 20), (x0 + 285, y0 + 6)],
+              fill=(255, 255, 255), outline=NAVY)
+    for cx in (268, 280, 292, 302):
+        d.rectangle([cx, y0 + 20, cx + 4, y0 + 32], fill=(255, 255, 255))
+    d.rectangle([x0 + 262, y0 + 32, x0 + 308, y0 + 36], fill=(255, 255, 255))
+    # key number in the sky, above its barrel (clean background)
+    d.text((x0 + 200, y0 + 10), "1.7B", font=font(SANS_B, 16), fill=NAVY)
+    d.text((x0 + 200, y0 + 26), "BARRELS", font=font(SANS_B, 7), fill=(60, 60, 60))
 
 
 def ill_victoria(d, x0, y0, x1, y1):
-    # parliament dome + stars + rising sun
+    # v3: parliament (dome + flag + columns + door), ballot box + YES
+    # ballot, sun, stars, "48/88" and a FIRST WOMAN PREMIER ribbon.
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.5
-    d.ellipse([x0 + w * 0.72, y0 + 6, x0 + w * 0.92, y0 + 26], fill=GOLD)
-    d.pieslice([cx - 42, y0 + h * 0.18, cx + 42, y0 + h * 0.62], 180, 360,
-               fill=NAVY)
-    d.rectangle([cx - 3, y0 + h * 0.10, cx + 3, y0 + h * 0.20], fill=GOLD)
-    d.rectangle([cx - 52, y0 + h * 0.58, cx + 52, y0 + h * 0.82], fill=NAVY_L)
-    for dx in (-40, -20, 0, 20, 40):
-        d.rectangle([cx + dx - 5, y0 + h * 0.62, cx + dx + 5, y0 + h * 0.78],
-                    fill=(255, 255, 255))
-    for sx, sy in ((x0 + 14, y0 + 14), (x0 + 30, y0 + 30), (x1 - 16, y0 + 40)):
-        d.polygon([(sx, sy - 6), (sx + 2, sy - 2), (sx + 6, sy), (sx + 2, sy + 2),
-                   (sx, sy + 6), (sx - 2, sy + 2), (sx - 6, sy), (sx - 2, sy - 2)],
-                  fill=RED)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    d.rectangle([x0, y0, x1, y0 + 52], fill=(234, 238, 245))
+    d.rectangle([x0, y0 + 52, x1, y1], fill=(196, 204, 188))
+    d.ellipse([x0 + 44, y0 + 8, x0 + 60, y0 + 24], fill=GOLD)
+    for sx, sy in ((x0 + 78, y0 + 10), (x0 + 96, y0 + 22), (x0 + 300, y0 + 28)):
+        _star(d, sx, sy, 5, RED)
+    d.rectangle([x0 + 104, y0 + 40, x0 + 208, y0 + 64], fill=NAVY_L)
+    for cx in (114, 134, 154, 174, 194):
+        d.rectangle([cx, y0 + 44, cx + 7, y0 + 60], fill=(255, 255, 255))
+    d.rectangle([x0 + 104, y0 + 64, x0 + 208, y0 + 68], fill=NAVY)
+    d.pieslice([x0 + 122, y0 + 6, x0 + 190, y0 + 44], 180, 360, fill=NAVY)
+    d.rectangle([x0 + 154, y0 + 0, x0 + 158, y0 + 8], fill=GOLD)
+    d.polygon([(x0 + 158, y0 + 0), (x0 + 170, y0 + 4), (x0 + 158, y0 + 8)],
+              fill=RED)
+    d.rectangle([x0 + 150, y0 + 54, x0 + 162, y0 + 64], fill=(20, 20, 26))
+    d.rectangle([x0 + 228, y0 + 40, x0 + 276, y0 + 60], fill=NAVY, outline=INK, width=1)
+    d.rectangle([x0 + 224, y0 + 34, x0 + 280, y0 + 41], fill=RED)
+    d.rectangle([x0 + 242, y0 + 20, x0 + 262, y0 + 35], fill=(255, 255, 255),
+                outline=INK, width=1)
+    d.line([(x0 + 246, y0 + 26), (x0 + 250, y0 + 31), (x0 + 259, y0 + 21)],
+           fill=GREEN, width=3)
+    d.rectangle([x0 + 210, y0 + 4, x0 + 312, y0 + 17], fill=RED)
+    d.text((x0 + 212, y0 + 6), "FIRST WOMAN PREMIER", font=font(SANS_B, 7),
+           fill=(255, 255, 255))
+    d.text((x0 + 264, y0 + 64), "48/88", font=font(SANS_B, 14), fill=NAVY)
 
 
 def ill_quake(d, x0, y0, x1, y1):
-    # leaning buildings + crack + seismograph zigzag
-    import math as _m
+    # v3: 3 cracked towers with lit windows, ground crack, seismograph
+    # zigzag, big "M5.0". (Layer 100x108.)
     w, h = x1 - x0, y1 - y0
-    d.rectangle([x0 + 10, y0 + h * 0.30, x0 + 34, y0 + h * 0.80], fill=NAVY)
-    d.polygon([(x0 + 44, y0 + h * 0.80), (x0 + 44, y0 + h * 0.18),
-               (x0 + 72, y0 + h * 0.26), (x0 + 72, y0 + h * 0.80)], fill=NAVY_L)
-    d.rectangle([x0 + 82, y0 + h * 0.42, x0 + 104, y0 + h * 0.80], fill=RED_D)
-    for bx in (14, 48, 86):
-        for by in (0.38, 0.52, 0.66):
-            d.rectangle([x0 + bx, y0 + h * by, x0 + bx + 8, y0 + h * by + 7],
-                        fill=(255, 220, 120))
-    d.line([(x0 + 20, y0 + h * 0.80), (x0 + 38, y0 + h * 0.88),
-            (x0 + 30, y0 + h * 0.94), (x0 + 52, y1 - 4)], fill=INK, width=3)
-    pts = [(x0 + 8, y0 + 10)]
-    for i in range(12):
-        pts.append((x0 + 8 + i * 8, y0 + 10 + (14 if i % 2 else -6)))
+    d.rectangle([x0, y0, x1, y0 + 70], fill=(230, 238, 245))
+    d.rectangle([x0, y0 + 70, x1, y1], fill=(178, 172, 158))
+    pts = [(x0 + 32, y0 + 10)]
+    for i in range(9):
+        pts.append((x0 + 32 + i * 7, y0 + 10 + (13 if i % 2 == 0 else -5)))
     d.line(pts, fill=RED, width=2)
+    d.rectangle([x0 + 8, y0 + 32, x0 + 30, y0 + 70], fill=NAVY)
+    d.polygon([(x0 + 38, y0 + 70), (x0 + 38, y0 + 24), (x0 + 60, y0 + 28),
+               (x0 + 60, y0 + 70)], fill=NAVY_L)
+    d.rectangle([x0 + 66, y0 + 44, x0 + 88, y0 + 70], fill=RED_D)
+    for bx, by in ((12, 40), (20, 40), (12, 52), (20, 52),
+                   (44, 34), (52, 34), (44, 48), (52, 48),
+                   (70, 50), (78, 50), (70, 60), (78, 60)):
+        d.rectangle([x0 + bx, y0 + by, x0 + bx + 6, y0 + by + 6],
+                    fill=(255, 220, 120))
+    d.line([(x0 + 46, y0 + 30), (x0 + 50, y0 + 44), (x0 + 46, y0 + 56),
+            (x0 + 52, y0 + 70)], fill=INK, width=2)
+    d.line([(x0 + 30, y0 + 70), (x0 + 42, y0 + 82), (x0 + 34, y0 + 92),
+            (x0 + 48, y1 - 4)], fill=INK, width=2)
+    d.text((x0 + 54, y0 + 88), "M5.0", font=font(SANS_B, 15), fill=INK)
 
 
 def ill_kunar(d, x0, y0, x1, y1):
-    # schoolhouse + explosion starburst
+    # v3: schoolhouse (roof, door, windows, flag), explosion starburst
+    # + debris, big "7" and "99" with caption. (Layer 100x108.)
     import math as _m
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.38
-    d.rectangle([cx - 34, y0 + h * 0.42, cx + 34, y0 + h * 0.80], fill=NAVY_L)
-    d.polygon([(cx - 40, y0 + h * 0.42), (cx + 40, y0 + h * 0.42),
-               (cx, y0 + h * 0.20)], fill=RED_D)
-    d.rectangle([cx - 8, y0 + h * 0.58, cx + 8, y0 + h * 0.80], fill=(255, 255, 255))
-    d.rectangle([cx - 26, y0 + h * 0.50, cx - 14, y0 + h * 0.60], fill=(255, 220, 120))
-    d.rectangle([cx + 14, y0 + h * 0.50, cx + 26, y0 + h * 0.60], fill=(255, 220, 120))
-    bx, by = x0 + w * 0.78, y0 + h * 0.32
+    d.rectangle([x0, y0, x1, y0 + 62], fill=(232, 240, 248))
+    d.rectangle([x0, y0 + 62, x1, y1], fill=(190, 184, 158))
+    d.rectangle([x0 + 14, y0 + 42, x0 + 56, y0 + 72], fill=NAVY_L)
+    d.polygon([(x0 + 10, y0 + 42), (x0 + 60, y0 + 42), (x0 + 35, y0 + 24)],
+              fill=RED_D)
+    d.rectangle([x0 + 31, y0 + 56, x0 + 39, y0 + 72], fill=(255, 255, 255))
+    d.rectangle([x0 + 18, y0 + 48, x0 + 26, y0 + 56], fill=(255, 220, 120))
+    d.rectangle([x0 + 44, y0 + 48, x0 + 52, y0 + 56], fill=(255, 220, 120))
+    d.line([(x0 + 35, y0 + 24), (x0 + 35, y0 + 12)], fill=INK, width=2)
+    d.polygon([(x0 + 35, y0 + 12), (x0 + 47, y0 + 15), (x0 + 35, y0 + 18)],
+              fill=RED)
+    bx, by = x0 + 78, y0 + 28
     for ang in range(0, 360, 30):
         a = _m.radians(ang)
-        d.line([(bx + 8 * _m.cos(a), by + 8 * _m.sin(a)),
-                (bx + 26 * _m.cos(a), by + 26 * _m.sin(a))], fill=ORANGE, width=4)
-    d.ellipse([bx - 12, by - 12, bx + 12, by + 12], fill=GOLD)
-    d.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=RED)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+        d.line([(bx + 7 * _m.cos(a), by + 7 * _m.sin(a)),
+                (bx + 22 * _m.cos(a), by + 22 * _m.sin(a))], fill=ORANGE, width=3)
+    d.ellipse([bx - 11, by - 11, bx + 11, by + 11], fill=GOLD)
+    d.ellipse([bx - 5, by - 5, bx + 5, by + 5], fill=RED)
+    for px, py in ((x0 + 64, y0 + 52), (x0 + 92, y0 + 46),
+                   (x0 + 70, y0 + 62), (x0 + 88, y0 + 64)):
+        d.ellipse([px - 2, py - 2, px + 2, py + 2], fill=INK)
+    d.text((x0 + 64, y0 + 62), "7", font=font(SANS_B, 22), fill=RED)
+    d.text((x0 + 80, y0 + 70), "dead", font=font(SANS_B, 7), fill=INK)
+    d.text((x0 + 64, y0 + 86), "99", font=font(SANS_B, 13), fill=ORANGE)
+    d.text((x0 + 80, y0 + 90), "hurt", font=font(SANS_B, 7), fill=INK)
 
 
 def ill_wedding(d, x0, y0, x1, y1):
-    # two interlocked rings + burst + venue arch
+    # v3: wedding hall (arched roof, door, windows), two interlocked
+    # gold rings, flowers, explosion burst, "21" and "5 kids".
     import math as _m
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.42
-    d.arc([cx - 40, y0 + h * 0.18, cx + 40, y0 + h * 0.78], 180, 360,
-          fill=NAVY, width=4)
-    d.line([(cx - 40, y0 + h * 0.48), (cx - 40, y0 + h * 0.82)], fill=NAVY, width=4)
-    d.line([(cx + 40, y0 + h * 0.48), (cx + 40, y0 + h * 0.82)], fill=NAVY, width=4)
-    d.ellipse([cx - 26, y0 + h * 0.44, cx + 2, y0 + h * 0.72], outline=GOLD, width=5)
-    d.ellipse([cx - 2, y0 + h * 0.44, cx + 26, y0 + h * 0.72], outline=GOLD, width=5)
-    bx, by = x0 + w * 0.82, y0 + h * 0.28
-    for ang in range(0, 360, 45):
-        a = _m.radians(ang)
-        d.line([(bx + 6 * _m.cos(a), by + 6 * _m.sin(a)),
-                (bx + 20 * _m.cos(a), by + 20 * _m.sin(a))], fill=RED, width=4)
-    d.ellipse([bx - 8, by - 8, bx + 8, by + 8], fill=ORANGE)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
-
-
-def ill_saudi(d, x0, y0, x1, y1):
-    # missile + shield + interception burst
-    import math as _m
-    w, h = x1 - x0, y1 - y0
-    mx, my = x0 + w * 0.30, y0 + h * 0.30
-    d.polygon([(mx, my - 26), (mx + 10, my - 8), (mx + 6, my + 18),
-               (mx - 6, my + 18), (mx - 10, my - 8)], fill=INK)
-    d.polygon([(mx - 10, my - 8), (mx - 20, my + 4), (mx - 10, my + 2)], fill=RED)
-    d.polygon([(mx + 10, my - 8), (mx + 20, my + 4), (mx + 10, my + 2)], fill=RED)
-    d.line([(mx - 4, my + 18), (mx - 8, my + 30)], fill=ORANGE, width=3)
-    d.line([(mx + 4, my + 18), (mx + 8, my + 30)], fill=ORANGE, width=3)
-    sx, sy = x0 + w * 0.68, y0 + h * 0.55
-    d.polygon([(sx - 26, sy - 22), (sx + 26, sy - 22), (sx + 26, sy + 6),
-               (sx, sy + 28), (sx - 26, sy + 6)], fill=BLUE)
-    d.polygon([(sx - 18, sy - 14), (sx + 18, sy - 14), (sx + 18, sy + 2),
-               (sx, sy + 18), (sx - 18, sy + 2)], fill=(255, 255, 255))
-    d.line([(sx - 8, sy), (sx, sy + 8), (sx + 10, sy - 8)], fill=GREEN, width=4)
-    bx, by = x0 + w * 0.55, y0 + h * 0.22
+    d.rectangle([x0, y0, x1, y0 + 64], fill=(238, 234, 226))
+    d.rectangle([x0, y0 + 64, x1, y1], fill=(188, 182, 158))
+    d.rectangle([x0 + 12, y0 + 44, x0 + 62, y0 + 72], fill=(250, 244, 228),
+                outline=NAVY)
+    d.pieslice([x0 + 12, y0 + 28, x0 + 62, y0 + 60], 180, 360, fill=NAVY)
+    d.rectangle([x0 + 32, y0 + 58, x0 + 42, y0 + 72], fill=NAVY)
+    d.rectangle([x0 + 18, y0 + 50, x0 + 24, y0 + 58], fill=(255, 220, 120))
+    d.rectangle([x0 + 50, y0 + 50, x0 + 56, y0 + 58], fill=(255, 220, 120))
+    d.ellipse([x0 + 24, y0 + 74, x0 + 46, y0 + 96], outline=GOLD, width=4)
+    d.ellipse([x0 + 40, y0 + 74, x0 + 62, y0 + 96], outline=GOLD, width=4)
+    for px, py, col in ((x0 + 14, y0 + 74, RED), (x0 + 60, y0 + 74, ROSE),
+                        (x0 + 20, y0 + 78, GOLD), (x0 + 56, y0 + 78, PURPLE)):
+        d.ellipse([px - 3, py - 3, px + 3, py + 3], fill=col)
+    bx, by = x0 + 80, y0 + 26
     for ang in range(0, 360, 45):
         a = _m.radians(ang)
         d.line([(bx + 5 * _m.cos(a), by + 5 * _m.sin(a)),
-                (bx + 16 * _m.cos(a), by + 16 * _m.sin(a))], fill=GOLD, width=3)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+                (bx + 17 * _m.cos(a), by + 17 * _m.sin(a))], fill=RED, width=3)
+    d.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=ORANGE)
+    d.text((x0 + 64, y0 + 68), "21", font=font(SANS_B, 20), fill=RED)
+    d.text((x0 + 64, y0 + 90), "5", font=font(SANS_B, 13), fill=ORANGE)
+    d.text((x0 + 78, y0 + 94), "kids", font=font(SANS_B, 7), fill=INK)
+
+
+def ill_saudi(d, x0, y0, x1, y1):
+    # v3: night sky (stars, crescent moon), Riyadh skyline (Kingdom
+    # Centre arch tower, Al Faisaliah globe, blocks, lit windows),
+    # Patriot interceptor + smoke trail, 2 incoming missiles, shield.
+    w, h = x1 - x0, y1 - y0
+    d.rectangle([x0, y0, x1, y0 + 64], fill=(16, 28, 52))
+    d.rectangle([x0, y0 + 64, x1, y1], fill=(40, 44, 52))
+    for px, py in ((x0 + 40, y0 + 8), (x0 + 58, y0 + 14),
+                   (x0 + 88, y0 + 10), (x0 + 70, y0 + 6)):
+        d.ellipse([px - 1, py - 1, px + 1, py + 1], fill=(255, 255, 255))
+    d.ellipse([x0 + 78, y0 + 6, x0 + 92, y0 + 20], fill=GOLD)
+    d.ellipse([x0 + 82, y0 + 4, x0 + 94, y0 + 18], fill=(16, 28, 52))
+    d.rectangle([x0 + 10, y0 + 30, x0 + 26, y0 + 64], fill=(90, 100, 120))
+    d.ellipse([x0 + 12, y0 + 32, x0 + 24, y0 + 44], fill=(16, 28, 52))
+    d.rectangle([x0 + 30, y0 + 38, x0 + 42, y0 + 64], fill=(70, 80, 100))
+    d.ellipse([x0 + 31, y0 + 32, x0 + 41, y0 + 42], fill=GOLD)
+    d.rectangle([x0 + 46, y0 + 44, x0 + 60, y0 + 64], fill=(90, 100, 120))
+    d.rectangle([x0 + 64, y0 + 40, x0 + 78, y0 + 64], fill=(70, 80, 100))
+    for bx, by in ((14, 48), (20, 48), (14, 56), (34, 48), (50, 52), (68, 50)):
+        d.rectangle([x0 + bx, y0 + by, x0 + bx + 4, y0 + by + 5],
+                    fill=(255, 220, 120))
+    mx, my = x0 + 58, y0 + 34
+    d.line([(x0 + 30, y0 + 58), (mx - 8, my + 6)], fill=(220, 220, 220), width=2)
+    for px, py, r in ((x0 + 36, y0 + 54, 3), (x0 + 44, y0 + 48, 4),
+                      (x0 + 50, y0 + 42, 3)):
+        d.ellipse([px - r, py - r, px + r, py + r], fill=(200, 200, 200))
+    d.polygon([(mx, my - 10), (mx + 7, my + 2), (mx + 3, my + 12),
+               (mx - 3, my + 12), (mx - 7, my + 2)], fill=(255, 255, 255))
+    d.polygon([(mx - 7, my + 2), (mx - 12, my + 8), (mx - 7, my + 6)], fill=RED)
+    d.polygon([(mx + 7, my + 2), (mx + 12, my + 8), (mx + 7, my + 6)], fill=RED)
+    d.line([(mx - 2, my + 12), (mx - 4, my + 18)], fill=ORANGE, width=2)
+    d.line([(mx + 2, my + 12), (mx + 4, my + 18)], fill=ORANGE, width=2)
+    d.ellipse([x0 + 88, y0 + 30, x0 + 92, y0 + 34], fill=RED)
+    d.line([(x0 + 90, y0 + 34), (x0 + 84, y0 + 42)], fill=RED, width=2)
+    d.ellipse([x0 + 94, y0 + 44, x0 + 97, y0 + 47], fill=RED)
+    d.line([(x0 + 95, y0 + 47), (x0 + 90, y0 + 54)], fill=RED, width=2)
+    sx, sy = x0 + 84, y0 + 84
+    d.polygon([(sx - 12, sy - 10), (sx + 12, sy - 10), (sx + 12, sy + 2),
+               (sx, sy + 12), (sx - 12, sy + 2)], fill=BLUE)
+    d.polygon([(sx - 8, sy - 6), (sx + 8, sy - 6), (sx + 8, sy + 0),
+               (sx, sy + 7), (sx - 8, sy + 0)], fill=(255, 255, 255))
+    d.line([(sx - 4, sy), (sx, sy + 4), (sx + 6, sy - 4)], fill=GREEN, width=2)
 
 
 def ill_netanyahu(d, x0, y0, x1, y1):
-    # podium + two flags + two figures
+    # v3: Knesset (dome, flag, columns), Israeli flag (Star of David),
+    # two figures (navy + red) shaking hands over a podium.
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.5
-    d.rectangle([x0 + 10, y0 + 8, x0 + 34, y0 + 26], fill=BLUE)
-    d.rectangle([x0 + 10, y0 + 14, x0 + 34, y0 + 20], fill=(255, 255, 255))
-    d.rectangle([x1 - 34, y0 + 8, x1 - 10, y0 + 26], fill=(255, 255, 255),
+    d.rectangle([x0, y0, x1, y0 + 60], fill=(232, 238, 246))
+    d.rectangle([x0, y0 + 60, x1, y1], fill=(198, 196, 182))
+    d.rectangle([x0 + 18, y0 + 24, x0 + 72, y0 + 48], fill=NAVY_L)
+    d.pieslice([x0 + 36, y0 + 10, x0 + 56, y0 + 28], 180, 360, fill=NAVY)
+    for cx in (24, 36, 48, 60):
+        d.rectangle([cx, y0 + 28, cx + 5, y0 + 44], fill=(255, 255, 255))
+    d.rectangle([x0 + 18, y0 + 48, x0 + 72, y0 + 52], fill=NAVY)
+    d.line([(x0 + 90, y0 + 8), (x0 + 90, y0 + 32)], fill=INK, width=2)
+    d.rectangle([x0 + 64, y0 + 8, x0 + 90, y0 + 22], fill=(255, 255, 255),
                 outline=INK, width=1)
-    d.rectangle([x1 - 34, y0 + 14, x1 - 10, y0 + 20], fill=BLUE)
-    for fx, col in ((cx - 22, NAVY), (cx + 22, RED_D)):
-        d.ellipse([fx - 8, y0 + h * 0.34, fx + 8, y0 + h * 0.50], fill=col)
-        d.polygon([(fx - 12, y0 + h * 0.82), (fx + 12, y0 + h * 0.82),
-                   (fx + 8, y0 + h * 0.52), (fx - 8, y0 + h * 0.52)], fill=col)
-    d.line([(cx - 10, y0 + h * 0.62), (cx + 10, y0 + h * 0.62)], fill=GOLD, width=4)
-    d.rectangle([cx - 30, y0 + h * 0.82, cx + 30, y1 - 8], fill=NAVY_L)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    d.rectangle([x0 + 64, y0 + 10, x0 + 90, y0 + 13], fill=BLUE)
+    d.rectangle([x0 + 64, y0 + 17, x0 + 90, y0 + 20], fill=BLUE)
+    d.polygon([(x0 + 77, y0 + 11), (x0 + 81, y0 + 19), (x0 + 73, y0 + 19)],
+              fill=BLUE)
+    d.polygon([(x0 + 77, y0 + 19), (x0 + 81, y0 + 11), (x0 + 73, y0 + 11)],
+              fill=BLUE)
+    for fx, col in ((x0 + 34, NAVY), (x0 + 66, RED_D)):
+        d.ellipse([fx - 8, y0 + 56, fx + 8, y0 + 72], fill=col)
+        d.polygon([(fx - 11, y0 + 92), (fx + 11, y0 + 92),
+                   (fx + 8, y0 + 72), (fx - 8, y0 + 72)], fill=col)
+    d.line([(x0 + 44, y0 + 82), (x0 + 56, y0 + 82)], fill=GOLD, width=3)
+    d.ellipse([x0 + 48, y0 + 80, x0 + 52, y0 + 84], fill=GOLD)
+    d.rectangle([x0 + 38, y0 + 92, x0 + 62, y1 - 4], fill=NAVY_L)
+    d.rectangle([x0 + 38, y0 + 92, x0 + 62, y0 + 96], fill=NAVY)
+    d.line([(x0 + 44, y0 + 92), (x0 + 40, y0 + 84)], fill=INK, width=2)
+    d.ellipse([x0 + 38, y0 + 82, x0 + 42, y0 + 86], fill=INK)
 
 
 def ill_france(d, x0, y0, x1, y1):
-    # Eiffel tower + crowd + banner
+    # v3: Eiffel tower (right, spire + crossbars), crowd (left, two
+    # rows, placards), red "44,500" banner + "Paris 12,500" caption.
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.30
-    d.polygon([(cx - 26, y1 - 12), (cx - 8, y0 + 8), (cx + 8, y0 + 8),
-               (cx + 26, y1 - 12)], fill=NAVY)
-    d.line([(cx - 16, y0 + h * 0.45), (cx + 16, y0 + h * 0.45)], fill=PAPER, width=3)
-    d.line([(cx - 20, y0 + h * 0.68), (cx + 20, y0 + h * 0.68)], fill=PAPER, width=3)
-    for i, px in enumerate(range(x0 + int(w * 0.52), x1 - 6, 16)):
-        col = (RED, BLUE, GOLD, GREEN, PURPLE)[i % 5]
-        d.ellipse([px, y0 + h * 0.52, px + 10, y0 + h * 0.52 + 10], fill=col)
-        d.pieslice([px - 2, y0 + h * 0.62, px + 12, y0 + h * 0.86], 180, 360,
+    d.rectangle([x0, y0, x1, y0 + 66], fill=(235, 240, 248))
+    d.rectangle([x0, y0 + 66, x1, y1], fill=(188, 186, 172))
+    cx = x0 + 76
+    d.polygon([(cx - 18, y0 + 66), (cx - 6, y0 + 14), (cx + 6, y0 + 14),
+               (cx + 18, y0 + 66)], fill=NAVY)
+    d.line([(cx - 13, y0 + 46), (cx + 13, y0 + 46)], fill=(200, 210, 225), width=3)
+    d.line([(cx - 9, y0 + 30), (cx + 9, y0 + 30)], fill=(200, 210, 225), width=3)
+    d.line([(cx - 2, y0 + 14), (cx + 2, y0 + 6)], fill=NAVY, width=3)
+    d.ellipse([cx - 3, y0 + 4, cx + 3, y0 + 10], fill=GOLD)
+    d.rectangle([x0 + 28, y0 + 8, x0 + 72, y0 + 22], fill=RED)
+    d.text((x0 + 30, y0 + 11), "44,500", font=font(SANS_B, 10),
+           fill=(255, 255, 255))
+    d.text((x0 + 8, y0 + 100), "Paris 12,500", font=font(SANS, 7),
+           fill=(80, 80, 80))
+    for i, (px, col) in enumerate(((8, RED), (20, BLUE), (32, GOLD),
+                                   (44, ORANGE), (14, GREEN), (26, PURPLE),
+                                   (38, TEAL))):
+        py = y0 + 62 if i < 4 else y0 + 70
+        d.ellipse([x0 + px, py, x0 + px + 10, py + 10], fill=col)
+        d.pieslice([x0 + px - 2, py + 10, x0 + px + 12, py + 24], 180, 360,
                    fill=col)
-    d.rectangle([x0 + int(w * 0.52), y0 + h * 0.30, x1 - 8, y0 + h * 0.44],
-                fill=RED)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    d.line([(x0 + 20, y0 + 62), (x0 + 20, y0 + 50)], fill=INK, width=2)
+    d.rectangle([x0 + 12, y0 + 42, x0 + 28, y0 + 50], fill=(255, 255, 255),
+                outline=INK, width=1)
+    d.line([(x0 + 42, y0 + 64), (x0 + 42, y0 + 54)], fill=INK, width=2)
+    d.rectangle([x0 + 34, y0 + 46, x0 + 50, y0 + 54], fill=(255, 255, 255),
+                outline=INK, width=1)
 
 
 def ill_blackfriday(d, x0, y0, x1, y1):
-    # shopping bags + price tag $13.1B + rising bar chart
+    # v3: laptop with cart on screen, 2 shopping bags, rising bar
+    # chart, "$13.1B". (Layer 74x80.)
     w, h = x1 - x0, y1 - y0
-    # bar chart (rising)
-    bx0, by1 = x0 + 8, y1 - 14
-    bars = [(10, 22), (26, 34), (42, 48), (58, 66)]
-    for dx, bh in bars:
-        d.rectangle([bx0 + dx, by1 - bh, bx0 + dx + 12, by1], fill=NAVY_L)
-    d.rectangle([bx0 + 58, by1 - 66, bx0 + 70, by1], fill=RED)
-    # shopping bag
-    cx = x0 + w * 0.68
-    d.polygon([(cx - 24, y0 + h * 0.30), (cx + 24, y0 + h * 0.30),
-               (cx + 18, y0 + h * 0.78), (cx - 18, y0 + h * 0.78)], fill=GOLD)
-    d.arc([cx - 12, y0 + h * 0.18, cx + 12, y0 + h * 0.42], 180, 360,
-          fill=INK, width=3)
-    d.text((cx - 14, y0 + h * 0.48), "$", font=font(SANS_B, 18), fill=INK)
-    # price tag
-    tx, ty = x0 + w * 0.86, y0 + h * 0.16
-    d.polygon([(tx - 16, ty), (tx + 6, ty), (tx + 16, ty + 10),
-               (tx + 6, ty + 20), (tx - 16, ty + 20)], fill=RED)
-    d.ellipse([tx - 10, ty + 7, tx - 4, ty + 13], fill=(255, 255, 255))
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    bx0, by1 = x0 + 6, y0 + 62
+    for dx, bh, col in ((0, 14, NAVY_L), (12, 22, NAVY_L),
+                        (24, 32, NAVY_L), (36, 44, RED)):
+        d.rectangle([bx0 + dx, by1 - bh, bx0 + dx + 9, by1], fill=col)
+    d.rectangle([x0 + 34, y0 + 10, x0 + 68, y0 + 32], fill=NAVY)
+    d.rectangle([x0 + 36, y0 + 12, x0 + 66, y0 + 30], fill=(255, 255, 255))
+    d.rectangle([x0 + 42, y0 + 18, x0 + 60, y0 + 26], fill=NAVY_L)
+    d.line([(x0 + 44, y0 + 18), (x0 + 42, y0 + 14)], fill=NAVY_L, width=2)
+    d.ellipse([x0 + 46, y0 + 27, x0 + 49, y0 + 30], fill=NAVY)
+    d.ellipse([x0 + 55, y0 + 27, x0 + 58, y0 + 30], fill=NAVY)
+    d.rectangle([x0 + 30, y0 + 32, x0 + 72, y0 + 36], fill=(60, 60, 66))
+    d.polygon([(x0 + 8, y0 + 44), (x0 + 26, y0 + 44),
+               (x0 + 23, y0 + 64), (x0 + 11, y0 + 64)], fill=GOLD)
+    d.arc([x0 + 13, y0 + 36, x0 + 21, y0 + 48], 180, 360, fill=INK, width=2)
+    d.polygon([(x0 + 30, y0 + 48), (x0 + 46, y0 + 48),
+               (x0 + 43, y0 + 66), (x0 + 33, y0 + 66)], fill=RED)
+    d.arc([x0 + 34, y0 + 41, x0 + 42, y0 + 51], 180, 360, fill=INK, width=2)
+    d.text((x0 + 34, y0 + 67), "$13.1B", font=font(SANS_B, 10), fill=RED)
 
 
 def ill_macys(d, x0, y0, x1, y1):
-    # parade balloons (round + star) + confetti + street
+    # v3: big round balloon + star balloon + small balloon, strings,
+    # confetti, crowd dots on the street, "100th". (Layer 74x80.)
     import math as _m
     w, h = x1 - x0, y1 - y0
-    # big round balloon
-    cx, cy = x0 + w * 0.38, y0 + h * 0.38
-    d.ellipse([cx - 26, cy - 30, cx + 26, cy + 22], fill=RED)
-    d.ellipse([cx - 10, cy - 18, cx + 2, cy - 2], fill=(255, 150, 150))
-    d.line([(cx, cy + 22), (cx - 6, cy + 44)], fill=INK, width=2)
-    d.line([(cx, cy + 22), (cx + 6, cy + 44)], fill=INK, width=2)
-    # star balloon
-    sx, sy = x0 + w * 0.76, y0 + h * 0.30
+    d.rectangle([x0, y0, x1, y0 + 56], fill=(235, 240, 250))
+    d.rectangle([x0, y0 + 56, x1, y1], fill=(150, 148, 140))
+    cx, cy = x0 + 40, y0 + 30
+    d.ellipse([cx - 18, cy - 20, cx + 18, cy + 14], fill=RED)
+    d.ellipse([cx - 8, cy - 12, cx + 1, cy - 1], fill=(255, 150, 150))
+    d.line([(cx - 4, cy + 14), (cx - 8, cy + 30)], fill=INK, width=2)
+    d.line([(cx + 4, cy + 14), (cx + 8, cy + 30)], fill=INK, width=2)
+    sx, sy = x0 + 60, y0 + 16
     star = []
     for i in range(10):
         ang = _m.radians(i * 36 - 90)
-        r = 20 if i % 2 == 0 else 8
+        r = 11 if i % 2 == 0 else 5
         star.append((sx + r * _m.cos(ang), sy + r * _m.sin(ang)))
     d.polygon(star, fill=GOLD)
-    d.line([(sx, sy + 20), (sx, sy + 40)], fill=INK, width=2)
-    # confetti
-    for px, py, col in ((x0 + 12, y0 + 14, BLUE), (x0 + 30, y0 + 50, GREEN),
-                        (x1 - 14, y0 + 60, PURPLE), (x0 + 60, y0 + 12, ORANGE)):
-        d.rectangle([px, py, px + 6, py + 3], fill=col)
-    # street
-    d.rectangle([x0 + 8, y1 - 14, x1 - 8, y1 - 8], fill=GREY)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    d.line([(sx, sy + 11), (sx, sy + 26)], fill=INK, width=2)
+    d.ellipse([x0 + 8, y0 + 42, x0 + 20, y0 + 56], fill=BLUE)
+    d.line([(x0 + 14, y0 + 56), (x0 + 14, y0 + 62)], fill=INK, width=2)
+    for px, py, col in ((x0 + 6, y0 + 38, GREEN), (x0 + 26, y0 + 8, PURPLE),
+                        (x0 + 66, y0 + 40, ORANGE), (x0 + 28, y0 + 52, BLUE),
+                        (x0 + 58, y0 + 50, GREEN)):
+        d.rectangle([px, py, px + 5, py + 3], fill=col)
+    for px, col in ((x0 + 12, NAVY), (x0 + 24, RED_D),
+                    (x0 + 48, NAVY), (x0 + 60, BLUE)):
+        d.ellipse([px, y0 + 58, px + 6, y0 + 64], fill=col)
+    d.text((x0 + 8, y0 + 66), "100th", font=font(SANS_B, 12), fill=NAVY)
 
 
 def ill_daviscup(d, x0, y0, x1, y1):
-    # tennis court + net + ball + racket
+    # v3: perspective tennis court + net, player with racket, gold
+    # trophy, ball, "2-0". (Layer 74x80.)
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.5
-    # court
-    d.polygon([(cx - 52, y0 + h * 0.78), (cx + 52, y0 + h * 0.78),
-               (cx + 34, y0 + h * 0.30), (cx - 34, y0 + h * 0.30)], fill=TEAL)
-    d.line([(cx - 52, y0 + h * 0.78), (cx + 52, y0 + h * 0.78)], fill=(255, 255, 255), width=2)
-    d.line([(cx - 34, y0 + h * 0.30), (cx + 34, y0 + h * 0.30)], fill=(255, 255, 255), width=2)
-    d.line([(cx, y0 + h * 0.30), (cx, y0 + h * 0.78)], fill=(255, 255, 255), width=2)
-    # net
-    d.rectangle([cx - 40, y0 + h * 0.52, cx + 40, y0 + h * 0.56], fill=INK)
-    # ball
-    bx, by = x0 + w * 0.80, y0 + h * 0.24
-    d.ellipse([bx - 12, by - 12, bx + 12, by + 12], fill=(190, 220, 60))
-    d.arc([bx - 12, by - 12, bx + 12, by + 12], 300, 60, fill=(255, 255, 255), width=2)
-    # racket
-    rx, ry = x0 + w * 0.18, y0 + h * 0.22
-    d.ellipse([rx - 14, ry - 16, rx + 14, ry + 10], outline=RED, width=4)
-    d.line([(rx, ry + 10), (rx + 8, ry + 34)], fill=RED, width=4)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    cx = x0 + 37
+    d.polygon([(cx - 30, y0 + 58), (cx + 30, y0 + 58),
+               (cx + 18, y0 + 26), (cx - 18, y0 + 26)], fill=TEAL)
+    d.line([(cx - 30, y0 + 58), (cx + 30, y0 + 58)], fill=(255, 255, 255), width=2)
+    d.line([(cx - 18, y0 + 26), (cx + 18, y0 + 26)], fill=(255, 255, 255), width=2)
+    d.line([(cx, y0 + 26), (cx, y0 + 58)], fill=(255, 255, 255), width=2)
+    d.rectangle([cx - 24, y0 + 40, cx + 24, y0 + 43], fill=INK)
+    d.ellipse([x0 + 10, y0 + 30, x0 + 20, y0 + 40], fill=NAVY)
+    d.polygon([(x0 + 8, y0 + 58), (x0 + 22, y0 + 58),
+               (x0 + 19, y0 + 40), (x0 + 11, y0 + 40)], fill=RED_D)
+    d.ellipse([x0 + 2, y0 + 34, x0 + 16, y0 + 48], outline=RED, width=3)
+    d.line([(x0 + 14, y0 + 48), (x0 + 20, y0 + 58)], fill=RED, width=3)
+    tx, ty = x0 + 60, y0 + 12
+    d.polygon([(tx - 8, ty), (tx + 8, ty), (tx + 5, ty + 12), (tx - 5, ty + 12)],
+              fill=GOLD)
+    d.rectangle([tx - 2, ty + 12, tx + 2, ty + 18], fill=GOLD)
+    d.rectangle([tx - 7, ty + 18, tx + 7, ty + 22], fill=GOLD)
+    d.arc([tx - 12, ty - 2, tx - 6, ty + 8], 90, 270, fill=GOLD, width=2)
+    d.arc([tx + 6, ty - 2, tx + 12, ty + 8], 270, 90, fill=GOLD, width=2)
+    bx, by = x0 + 62, y0 + 34
+    d.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=(190, 220, 60))
+    d.arc([bx - 7, by - 7, bx + 7, by + 7], 300, 60, fill=(255, 255, 255), width=2)
+    d.text((x0 + 8, y0 + 62), "2-0", font=font(SANS_B, 13), fill=INK)
 
 
 def ill_qatar(d, x0, y0, x1, y1):
-    # F1 car (side profile) + chequered flag + speed lines
+    # v3: F1 car (rear wing, sidepod, halo, helmet, wheels with hubs),
+    # chequered flag, speed lines, track, "1:21.695". (Layer 74x80.)
     w, h = x1 - x0, y1 - y0
-    cx = x0 + w * 0.5
-    cy = y0 + h * 0.55
-    # rear wing + body
-    d.rectangle([cx - 52, cy - 22, cx - 38, cy + 2], fill=RED)
-    d.polygon([(cx - 38, cy - 6), (cx + 30, cy - 14), (cx + 46, cy - 2),
-               (cx + 30, cy + 2), (cx - 38, cy + 2)], fill=NAVY)
-    # cockpit + driver helmet
-    d.ellipse([cx - 6, cy - 20, cx + 10, cy - 6], fill=GOLD)
-    # front wing
-    d.rectangle([cx + 46, cy - 2, cx + 56, cy + 4], fill=RED)
-    # wheels
-    for wx in (cx - 30, cx + 34):
-        d.ellipse([wx - 12, cy - 2, wx + 12, cy + 20], fill=INK)
-        d.ellipse([wx - 5, cy + 5, wx + 5, cy + 13], fill=GREY)
-    # chequered flag
-    fx, fy = x0 + w * 0.86, y0 + h * 0.14
-    for i in range(4):
+    d.rectangle([x0, y0, x1, y0 + 40], fill=(240, 242, 248))
+    d.rectangle([x0, y0 + 40, x1, y1], fill=(58, 58, 64))
+    d.line([(x0 + 4, y0 + 42), (x1 - 4, y0 + 42)], fill=(255, 255, 255), width=2)
+    fx, fy = x0 + 56, y0 + 6
+    for i in range(3):
         for j in range(3):
             col = INK if (i + j) % 2 == 0 else (255, 255, 255)
-            d.rectangle([fx + i * 7, fy + j * 7, fx + i * 7 + 7, fy + j * 7 + 7],
+            d.rectangle([fx + i * 6, fy + j * 6, fx + i * 6 + 6, fy + j * 6 + 6],
                         fill=col, outline=INK, width=1)
-    d.line([(fx, fy + 21), (fx, fy + 44)], fill=INK, width=2)
-    # speed lines
-    for yy in (y0 + h * 0.30, y0 + h * 0.42):
-        d.line([(x0 + 6, yy), (x0 + 26, yy)], fill=SEA, width=3)
-    d.rectangle([x0 + 8, y1 - 8, x1 - 8, y1 - 4], fill=LINE)
+    d.line([(fx, fy + 18), (fx, fy + 34)], fill=INK, width=2)
+    for yy in (y0 + 30, y0 + 36):
+        d.line([(x0 + 4, yy), (x0 + 20, yy)], fill=SEA, width=3)
+    cx, cy = x0 + 40, y0 + 48
+    d.rectangle([cx - 30, cy - 14, cx - 20, cy + 2], fill=RED)
+    d.rectangle([cx - 30, cy - 14, cx - 20, cy - 11], fill=(255, 255, 255))
+    d.polygon([(cx - 20, cy - 2), (cx + 16, cy - 8), (cx + 28, cy - 2),
+               (cx + 16, cy + 2), (cx - 20, cy + 2)], fill=NAVY)
+    d.rectangle([cx + 28, cy - 2, cx + 34, cy + 4], fill=RED)
+    d.rectangle([cx + 30, cy + 4, cx + 36, cy + 6], fill=RED)
+    d.arc([cx - 4, cy - 12, cx + 10, cy - 2], 180, 360, fill=INK, width=2)
+    d.ellipse([cx - 2, cy - 12, cx + 8, cy - 4], fill=GOLD)
+    for wx in (cx - 14, cx + 20):
+        d.ellipse([wx - 8, cy - 2, wx + 8, cy + 12], fill=INK)
+        d.ellipse([wx - 3, cy + 2, wx + 3, cy + 8], fill=GREY)
+        d.line([(wx - 6, cy + 5), (wx + 6, cy + 5)], fill=GREY, width=1)
+    d.text((x0 + 6, y0 + 68), "1:21.695", font=font(SANS_B, 10),
+           fill=(255, 255, 255))
 
 
 ILL = {
